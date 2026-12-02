@@ -32,7 +32,7 @@ static const char *TAG = "ili9341";
 #define PIN_BL     GPIO_NUM_4    /* 背光（高电平点亮） */
 
 #define SPI_HOST_ID  SPI2_HOST
-#define SPI_FREQ_HZ  (26 * 1000 * 1000)
+#define SPI_FREQ_HZ  (10 * 1000 * 1000)
 
 /* 整屏刷新的 SPI 传输分块大小（DMA 单次传输上限内）；fb 在 PSRAM 时
  * 需先拷到内部 RAM 的 DMA 缓冲再发出。 */
@@ -124,7 +124,7 @@ static void ili9341_init(void)
     write_cmd_data(0x3A, d6, 1);
     static const uint8_t d7[] = { 0x00, 0x1B };
     write_cmd_data(0xB1, d7, 2);               /* FRMCTR1 */
-    static const uint8_t d8[] = { 0x00, 0x12, DISPLAY_HEIGHT / 8 - 1 }; /* NL: 320 scan lines */
+    static const uint8_t d8[] = { 0x08, 0x82, DISPLAY_HEIGHT / 8 - 1 }; /* NL: 320 scan lines */
     write_cmd_data(0xB6, d8, 3);               /* DFUNCTR */
     static const uint8_t d9[] = { 0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1,
                                   0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00 };
