@@ -565,6 +565,13 @@ void display_draw_status_bar(const char *time_str, int rssi_dbm, int battery_pct
 
 void display_update(void)
 {
+    /* Keep the shared bus across the address commands and all pixel chunks. */
+    esp_err_t err = spi_device_acquire_bus(s_spi, portMAX_DELAY);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "display SPI bus acquire failed: %s", esp_err_to_name(err));
+        return;
+    }
+
     spi_send_cmd(0x2A); /* CASET */
     uint8_t d[4] = { 0, 0, 0, DISPLAY_WIDTH - 1 };
     spi_send_data(d, 4);
@@ -589,7 +596,12 @@ void display_update(void)
         if (off + n < total) {
             t.flags |= SPI_TRANS_CS_KEEP_ACTIVE;
         }
-        spi_device_transmit(s_spi, &t);
+        err = spi_device_transmit(s_spi, &t);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "display SPI write failed at byte %zu: %s", off, esp_err_to_name(err));
+            break;
+        }
         off += n;
     }
+    spi_device_release_bus(s_spi);
 }
