@@ -41,7 +41,7 @@ python tools/gen_font.py
 python "$env:IDF_PATH/components/partition_table/parttool.py" --port COMx write_partition --partition-name=fonts --input build/fonts.bin
 ```
 
-生成器优先读取 `firmware/tools/HZK16.bin`，也可使用 Pillow 与支持中文的系统字体。两者均不可用时会生成空字库，屏幕上的中文将显示为方块。应用 OTA 保留设备上的字库分区。
+生成器优先读取 `firmware/tools/HZK16.bin`，也可使用 Pillow 与支持中文的系统字体。两者均不可用时会生成空字库。应用列表中无法显示的名称会改用 Watchlist（盯盘）或 App 1、App 2 等英文名称。应用 OTA 保留设备上的字库分区。
 
 ## 开发参考
 

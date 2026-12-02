@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "display.h"
+#include "font_zh.h"
 #include "qr_admin.h"
 
 /* 配色 */
@@ -35,6 +36,24 @@ static void draw_bar(int x, int y, int w, int h, uint8_t value)
     }
 }
 
+/* The menu needs a readable label even when the name has missing glyphs. */
+static bool menu_name_supported(const char *name)
+{
+    const uint8_t *p = (const uint8_t *)name;
+    while (*p) {
+        if (*p >= 0x20 && *p <= 0x7E) {
+            p++;
+            continue;
+        }
+        if (*p < 0xE0 || *p > 0xEF || (p[1] & 0xC0) != 0x80 ||
+            (p[2] & 0xC0) != 0x80 || !font_zh_get_glyph(font_zh_utf8_to_gb(p))) {
+            return false;
+        }
+        p += 3;
+    }
+    return *name != '\0';
+}
+
 void app_ui_draw_menu(const char names[][CONFIG_NAME_MAX], int count, int cursor)
 {
     if (count < 1) {
@@ -57,10 +76,19 @@ void app_ui_draw_menu(const char names[][CONFIG_NAME_MAX], int count, int cursor
         int ry = row_top + i * row_h;
         if (i == cursor) {
             display_fill_rect(2, ry, CANVAS_WIDTH - 4, 16, COL_HL_BG);
-            display_draw_text_zh(8, ry, names[i], 1, COL_FG);
-        } else {
-            display_draw_text_zh(8, ry, names[i], 1, COL_DIM);
         }
+        uint32_t color = i == cursor ? COL_FG : COL_DIM;
+        const char *name = names[i];
+        char fallback[16];
+        if (!menu_name_supported(name)) {
+            if (strcmp(name, "盯盘") == 0) {
+                name = "Watchlist";
+            } else {
+                snprintf(fallback, sizeof(fallback), "App %u", (unsigned)i + 1);
+                name = fallback;
+            }
+        }
+        display_draw_text_zh(8, ry, name, 1, color);
     }
 }
 
@@ -219,12 +247,12 @@ static const char *const s_manual_pages[MANUAL_PAGES][MANUAL_LINES] = {
     {
         "== QUICK START ==",
         "App: your stock layout",
+        "Fallback: Watchlist / App N",
         "Button: short=OK, long=back",
         "Touch: tap / swipe",
         "Swipe L/R: switch app",
         "Edge-swipe: go back",
         "Status-bar <: back",
-        "",
         "Short press to confirm,",
         "long press to go back.",
         "OK/BACK: exit manual",

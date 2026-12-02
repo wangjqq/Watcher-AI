@@ -89,5 +89,15 @@ const uint8_t *font_zh_get_glyph(uint16_t gb)
         return NULL;
     }
     uint32_t off = ((uint32_t)(q - GB_L1_Q_START) * 94 + (uint32_t)(w - 0xA1)) * GLYPH_BYTES;
-    return (const uint8_t *)s_map + off;
+    const uint8_t *glyph = (const uint8_t *)s_map + off;
+    /* An erased partition reads as 0xFF and missing generated glyphs as 0x00. */
+    if (glyph[0] == 0xFF || glyph[0] == 0) {
+        for (int i = 1; i < GLYPH_BYTES; i++) {
+            if (glyph[i] != glyph[0]) {
+                return glyph;
+            }
+        }
+        return NULL;
+    }
+    return glyph;
 }
