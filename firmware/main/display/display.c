@@ -123,7 +123,7 @@ static void ili9341_init(void)
     write_cmd_data(0xC5, d3, 2);               /* VMCTRL1 */
     static const uint8_t d4[] = { 0x86 };
     write_cmd_data(0xC7, d4, 1);               /* VMCTRL2 */
-    static const uint8_t d5[] = { 0xE8 };      /* MADCTL: MY | MX | MV | BGR */
+    static const uint8_t d5[] = { 0x28 };      /* MADCTL: MV | BGR */
     write_cmd_data(0x36, d5, 1);
     static const uint8_t d6[] = { 0x55 };      /* COLMOD 16bit/像素 */
     write_cmd_data(0x3A, d6, 1);
@@ -403,7 +403,7 @@ static void draw_char_scaled(int x, int y, int idx, float scale, uint16_t color)
     for (int gy = 0; gy < 8; gy++) {
         uint8_t row = g[gy];
         for (int gx = 0; gx < 8; gx++) {
-            if (!(row & (0x80 >> gx))) {
+            if (!(row & (1U << gx))) {
                 continue;
             }
             int dx = (int)(gx * scale);
