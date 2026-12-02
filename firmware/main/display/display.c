@@ -124,7 +124,7 @@ static void ili9341_init(void)
     write_cmd_data(0x3A, d6, 1);
     static const uint8_t d7[] = { 0x00, 0x1B };
     write_cmd_data(0xB1, d7, 2);               /* FRMCTR1 */
-    static const uint8_t d8[] = { 0x00, 0x12, 0x07 };
+    static const uint8_t d8[] = { 0x00, 0x12, DISPLAY_HEIGHT / 8 - 1 }; /* NL: 320 scan lines */
     write_cmd_data(0xB6, d8, 3);               /* DFUNCTR */
     static const uint8_t d9[] = { 0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1,
                                   0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00 };
