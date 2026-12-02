@@ -45,3 +45,5 @@ void display_draw_status_bar(const char *time_str, int rssi_dbm, int battery_pct
 
 /* 把帧缓冲整屏刷到 LCD */
 void display_update(void);
+void display_update_status_bar(void);
+void display_update_canvas(void);

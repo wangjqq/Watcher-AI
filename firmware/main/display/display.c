@@ -47,14 +47,19 @@ static uint8_t   s_dma_buf[FB_CHUNK] __attribute__((aligned(4))); /* SPI DMA 用
 
 /* ---------------- SPI 底层 ---------------- */
 
-static void spi_send_cmd(uint8_t cmd)
+static esp_err_t spi_send_cmd_with_flags(uint8_t cmd, uint32_t flags)
 {
     gpio_set_level(PIN_DC, 0);
     spi_transaction_t t = { 0 };
-    t.flags = SPI_TRANS_USE_TXDATA;
+    t.flags = SPI_TRANS_USE_TXDATA | flags;
     t.length = 8;
     t.tx_data[0] = cmd;
-    spi_device_transmit(s_spi, &t);
+    return spi_device_transmit(s_spi, &t);
+}
+
+static void spi_send_cmd(uint8_t cmd)
+{
+    spi_send_cmd_with_flags(cmd, 0);
 }
 
 static void spi_send_data(const uint8_t *data, size_t len)
@@ -563,45 +568,61 @@ void display_draw_status_bar(const char *time_str, int rssi_dbm, int battery_pct
 
 /* ---------------- 整屏刷新 ---------------- */
 
-void display_update(void)
+static void display_update_rows(int first, int end)
 {
-    /* Keep the shared bus across the address commands and all pixel chunks. */
+    const int rows_per_transfer = FB_CHUNK / (DISPLAY_WIDTH * sizeof(uint16_t));
     esp_err_t err = spi_device_acquire_bus(s_spi, portMAX_DELAY);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "display SPI bus acquire failed: %s", esp_err_to_name(err));
         return;
     }
 
-    spi_send_cmd(0x2A); /* CASET */
-    uint8_t d[4] = { 0, 0, 0, DISPLAY_WIDTH - 1 };
-    spi_send_data(d, 4);
-    spi_send_cmd(0x2B); /* RASET */
-    d[2] = (uint8_t)((DISPLAY_HEIGHT - 1) >> 8);
-    d[3] = (uint8_t)(DISPLAY_HEIGHT - 1);
-    spi_send_data(d, 4);
-    spi_send_cmd(0x2C); /* RAMWR */
-
-    gpio_set_level(PIN_DC, 1);
-    const uint8_t *p = (const uint8_t *)s_fb;
-    size_t total = DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(uint16_t);
-    size_t off = 0;
-    while (off < total) {
-        size_t n = (total - off > FB_CHUNK) ? FB_CHUNK : (total - off);
-        /* fb 在 PSRAM 时 SPI DMA 无法直接读，先拷到内部 RAM 缓冲再发出；
-         * fb 在内部 RAM 时同样走该缓冲，逻辑统一。 */
-        memcpy(s_dma_buf, p + off, n);
-        spi_transaction_t t = { 0 };
-        t.length = n * 8;
-        t.tx_buffer = s_dma_buf;
-        if (off + n < total) {
-            t.flags |= SPI_TRANS_CS_KEEP_ACTIVE;
+    const uint8_t columns[] = { 0, 0, 0, DISPLAY_WIDTH - 1 };
+    write_cmd_data(0x2A, columns, sizeof(columns)); /* CASET */
+    for (int row = first; row < end; row += rows_per_transfer) {
+        int last = row + rows_per_transfer - 1;
+        if (last >= end) {
+            last = end - 1;
         }
-        err = spi_device_transmit(s_spi, &t);
+        const uint8_t rows[] = { row >> 8, row & 0xFF, last >> 8, last & 0xFF };
+        write_cmd_data(0x2B, rows, sizeof(rows)); /* PASET */
+
+        /* ILI9341 expects the high byte of each RGB565 pixel first. */
+        const uint16_t *pixels = s_fb + row * DISPLAY_WIDTH;
+        size_t count = (last - row + 1) * DISPLAY_WIDTH;
+        for (size_t i = 0; i < count; i++) {
+            s_dma_buf[2 * i] = pixels[i] >> 8;
+            s_dma_buf[2 * i + 1] = pixels[i] & 0xFF;
+        }
+
+        err = spi_send_cmd_with_flags(0x2C, SPI_TRANS_CS_KEEP_ACTIVE); /* RAMWR */
+        if (err == ESP_OK) {
+            gpio_set_level(PIN_DC, 1);
+            spi_transaction_t t = {
+                .length = count * 16,
+                .tx_buffer = s_dma_buf,
+            };
+            err = spi_device_transmit(s_spi, &t);
+        }
         if (err != ESP_OK) {
-            ESP_LOGE(TAG, "display SPI write failed at byte %zu: %s", off, esp_err_to_name(err));
+            ESP_LOGE(TAG, "display SPI write failed at row %d: %s", row, esp_err_to_name(err));
             break;
         }
-        off += n;
     }
     spi_device_release_bus(s_spi);
+}
+
+void display_update(void)
+{
+    display_update_rows(0, DISPLAY_HEIGHT);
+}
+
+void display_update_status_bar(void)
+{
+    display_update_rows(0, STATUS_BAR_HEIGHT);
+}
+
+void display_update_canvas(void)
+{
+    display_update_rows(STATUS_BAR_HEIGHT, DISPLAY_HEIGHT);
 }

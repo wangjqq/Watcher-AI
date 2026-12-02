@@ -948,13 +948,13 @@ void app_main(void)
         /* 状态灯：按网络/涨跌/刷新/告警输出颜色 */
         indicator_update(wifi_manager_is_connected());
 
-        /* 状态栏每秒刷新一次并整屏刷 LCD。
+        /* 每秒只刷新 LCD 状态栏。
          * 应用内状态栏最左显示返回按钮（右移时间），其他页面不显示 */
         if (now_ms - last_status_ms >= 1000) {
             last_status_ms = now_ms;
             status_bar_set_left((s_ui == UI_APP) ? STATUS_BAR_BTN_W : 0);
             status_bar_draw();
-            display_update();
+            display_update_status_bar();
         }
 
         /* 各接口按自己的刷新时间独立拉取（仅在联网时）。
@@ -1014,6 +1014,7 @@ void app_main(void)
         if (need_render) {
             s_force_redraw = false;
             render_canvas(&cfg);
+            display_update_canvas();
         }
     }
 }
