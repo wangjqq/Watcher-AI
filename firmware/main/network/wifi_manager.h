@@ -10,6 +10,7 @@
 esp_err_t wifi_manager_init(const app_config_t *cfg);
 
 /* 配置变化后调用：ssid 或 password 变化时重新配置并重连（无需重启），未变化则无操作 */
+bool wifi_manager_config_changed(const app_config_t *cfg);
 esp_err_t wifi_manager_apply_config(const app_config_t *cfg);
 
 /* 设备端 WiFi 页手动连接指定网络（仅 STA）。只切换连接，不读写配置 */

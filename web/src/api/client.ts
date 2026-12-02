@@ -14,9 +14,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   // 配置
-  getConfig: () => request<AppConfig>('/api/config'),
+  getConfig: () => request<AppConfig>('/api/config', { signal: AbortSignal.timeout(10000) }),
   saveConfig: (cfg: AppConfig) =>
-    request<{ ok: boolean }>('/api/config', { method: 'POST', body: JSON.stringify(cfg) }),
+    request<{ ok: boolean }>('/api/config', {
+      method: 'POST',
+      body: JSON.stringify(cfg),
+      signal: AbortSignal.timeout(10000),
+    }),
   // 一键清空配置并重启
   reset: () => request<{ ok: boolean }>('/api/reset', { method: 'POST' }),
   // 接口测试与字段解析（支持 GET/POST + 自定义头 + body）

@@ -142,12 +142,19 @@ static esp_err_t api_post_config(httpd_req_t *req)
         free(cfg);
         return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "save failed");
     }
-    wifi_manager_apply_config(cfg); /* WiFi 配置变化时自动重连，无需重启 */
-    free(cfg);
     httpd_resp_set_type(req, "application/json");
-    httpd_resp_sendstr(req, "{\"ok\":true}");
+    esp_err_t response = httpd_resp_sendstr(req, "{\"ok\":true}");
     ESP_LOGI(TAG, "config saved");
-    return ESP_OK;
+    if (response == ESP_OK && wifi_manager_config_changed(cfg)) {
+        /* 重启 Wi-Fi 会断开 SoftAP 客户端，先留时间传完保存响应。 */
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+    err = wifi_manager_apply_config(cfg);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "apply Wi-Fi config failed: %s", esp_err_to_name(err));
+    }
+    free(cfg);
+    return response;
 }
 
 /* POST /api/reset  一键清空配置并重启（重启后需在设备端「系统 → WiFi」页重连 Wi-Fi） */

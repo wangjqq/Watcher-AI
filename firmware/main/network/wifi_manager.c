@@ -116,17 +116,19 @@ esp_err_t wifi_manager_init(const app_config_t *cfg)
     return err;
 }
 
+bool wifi_manager_config_changed(const app_config_t *cfg)
+{
+    return strcmp(s_applied_ssid, cfg->ssid) != 0 ||
+           strcmp(s_applied_pass, cfg->password) != 0;
+}
+
 /* 网页保存配置后调用：ssid 或 password 变化时重新配置并重连，无需重启 */
 esp_err_t wifi_manager_apply_config(const app_config_t *cfg)
 {
-    if (strcmp(s_applied_ssid, cfg->ssid) == 0 &&
-            strcmp(s_applied_pass, cfg->password) == 0) {
-        return ESP_OK; /* WiFi 配置没变，保持当前连接 */
+    if (!wifi_manager_config_changed(cfg)) {
+        return ESP_OK;
     }
-    esp_err_t err = net_setup(cfg->ssid, cfg->password);
-    strlcpy(s_applied_ssid, cfg->ssid, sizeof(s_applied_ssid));
-    strlcpy(s_applied_pass, cfg->password, sizeof(s_applied_pass));
-    return err;
+    return wifi_manager_connect(cfg->ssid, cfg->password);
 }
 
 /* 设备端 WiFi 页手动连接：只切换连接，不改配置（配置由 main.c 负责写 NVS） */

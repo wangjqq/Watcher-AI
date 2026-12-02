@@ -88,11 +88,15 @@ export default function DeviceSettings() {
         buzzer_volume: values.buzzer_volume,
       })
       message.success('已保存')
-      if (values.ssid !== cur.ssid) {
+      if (values.ssid !== cur.ssid || values.password !== cur.password) {
         message.info('Wi-Fi 已变更，设备正在切换网络，请稍候重连')
       }
     } catch (e) {
-      message.error(`保存失败: ${(e as Error).message}`)
+      if ((e as Error).name === 'TimeoutError' || e instanceof TypeError) {
+        message.error('未收到保存结果，请重连设备热点或通过局域网访问，再检查设置是否已保存。')
+      } else {
+        message.error(`保存失败: ${(e as Error).message}`)
+      }
     } finally {
       setSaving(false)
     }
@@ -140,7 +144,7 @@ export default function DeviceSettings() {
       await api.saveConfig(parsed as AppConfig)
       fillForm(parsed as AppConfig)
       message.success('配置已导入')
-      if (parsed.ssid !== before.ssid) {
+      if (parsed.ssid !== before.ssid || parsed.password !== before.password) {
         message.info('Wi-Fi 已变更，设备正在切换网络，请稍候重连')
       }
     } catch (e) {
