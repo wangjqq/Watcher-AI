@@ -233,6 +233,7 @@ static const char *const s_manual_pages[MANUAL_PAGES][MANUAL_LINES] = {
     },
     {
         "== CONFIG ==",
+        "No fields? Set up in web.",
         "Web page (same WiFi):",
         "   http://stockwatcher.",
         "   local or device IP",
@@ -243,7 +244,6 @@ static const char *const s_manual_pages[MANUAL_PAGES][MANUAL_LINES] = {
         "test, pick fields,",
         "drag layout, save",
         "Multi-stock supported",
-        "",
         "",
     },
     {

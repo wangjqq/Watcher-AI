@@ -9,17 +9,22 @@
 
 void layout_render(const app_config_t *cfg, uint32_t app_index, const char *const *bodies, const bool *has_body, int *trend_out)
 {
-    if (app_index >= cfg->app_count) {
-        return;
-    }
-    const app_t *app = &cfg->apps[app_index];
-
     /* 只清画布区，不动顶部状态栏 */
     display_fill_rect(0, STATUS_BAR_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, 0x000000);
 
     if (trend_out) {
         *trend_out = 0;
     }
+
+    if (app_index >= cfg->app_count || cfg->apps[app_index].widget_count == 0) {
+        display_draw_text(12, STATUS_BAR_HEIGHT + 20, "No fields set", 16, 0xFFFFFF);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 56, "Join StockWatcher-XXXX", 8, 0xAAAAAA);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 72, "Open http://192.168.4.1", 8, 0xAAAAAA);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 88, "Add fields and save layout", 8, 0xAAAAAA);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 112, "Long press: app list", 8, 0xAAAAAA);
+        return;
+    }
+    const app_t *app = &cfg->apps[app_index];
 
     /* 先解析各接口数据（同一接口只解析一次） */
     cJSON *parsed[CONFIG_INTERFACE_MAX] = {0};
@@ -29,6 +34,7 @@ void layout_render(const app_config_t *cfg, uint32_t app_index, const char *cons
         }
     }
 
+    bool has_visible_data = false;
     for (uint32_t i = 0; i < app->widget_count; i++) {
         const widget_t *w = &app->widgets[i];
 
@@ -60,9 +66,16 @@ void layout_render(const app_config_t *cfg, uint32_t app_index, const char *cons
         } else {
             snprintf(line, sizeof(line), "%s", out.text);
         }
+        has_visible_data = true;
         /* 中英混排（widget 标签可为中文）：字号 >=32 用 32px，否则 16px */
         display_draw_text_zh(w->x, w->y + STATUS_BAR_HEIGHT, line,
                              (w->font_size >= 32) ? 2 : 1, out.color);
+    }
+
+    if (!has_visible_data) {
+        display_draw_text(12, STATUS_BAR_HEIGHT + 20, "Waiting for data", 8, 0xFFFFFF);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 56, "Check Wi-Fi and data source", 8, 0xAAAAAA);
+        display_draw_text(12, STATUS_BAR_HEIGHT + 72, "Long press: app list", 8, 0xAAAAAA);
     }
 
     for (uint32_t i = 0; i < CONFIG_INTERFACE_MAX; i++) {
