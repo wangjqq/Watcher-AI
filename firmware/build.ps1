@@ -1,7 +1,7 @@
 ﻿# build.ps1 —— 一键构建固件并开启串口监控
 #
 # 用法（在 firmware 目录下执行）：
-#   .\build.ps1                # 构建 + 烧录 + 监控（默认 COM4）
+#   .\build.ps1                # 构建 + 烧录 + 监控（自动检测串口）
 #   .\build.ps1 -Port COM5     # 指定串口
 #   .\build.ps1 -NoFlash       # 只构建，不烧录 / 不监控
 #   .\build.ps1 -WaitTimeout 120   # 设备串口等待时间（秒，-1 = 无限等待，缺省 60）
@@ -14,7 +14,7 @@
 #   - 构建完成后若未检测到设备串口，会持续自动重试（每 3 秒）直至超时，Ctrl+C 可随时中止
 
 param(
-    [string]$Port = "COM4",     # 串口，如 COM5；传入空字符串时自动检测
+    [string]$Port,          # 串口，如 COM3；省略时自动检测
     [switch]$NoFlash,       # 只构建，跳过烧录与监控
     [int]$WaitTimeout = 60, # 设备未连接时自动重试检测的秒数（-1 = 无限等待）
     [int]$BaudRate = 460800, # 烧录波特率（ESP32-S3 原生 USB-Serial-JTAG 不稳定时建议降到 115200）
